@@ -681,15 +681,15 @@ export function buildScene() {
       if (labView.lead > 0 && labStall) { labView.lead = Math.max(0, labView.lead - real); if (labView.img) labStall.userData.board.redraw(t); if (labView.lead === 0) { const go = labView.onLead; labView.onLead = null; if (go) go(); } }
       if (captureJob) {
         const job = captureJob; job.elapsed += real;
-        const u = job.elapsed; const stage = u < 0.3 ? 0 : u < 0.55 ? 1 : 2;
+        const u = job.elapsed; const stage = u < 1.0 ? 0 : u < 1.35 ? 1 : 2;
         if (stage !== job.stage) {
           job.stage = stage;
           job.onStep?.(stage, ['Finding focus. Hold the frame…', 'Shutter released. Shot captured.', 'Rolling the film…'][stage]);
         }
-        const focus = u < 0.3 ? Math.sin(u / 0.3 * Math.PI) * 0.06 : 0;
+        const focus = u < 1.0 ? Math.sin(u / 1.0 * Math.PI) * 0.06 : 0;
         studioLens.position.z = 1.4 + focus; studioGlass.position.z = 1.525 + focus;
-        shutterLight.intensity = u >= 0.3 && u < 0.55 ? 3 * Math.sin((u - 0.3) / 0.25 * Math.PI) : 0;
-        if (u >= 0.65) { clearCapture(); job.onDone?.(); }
+        shutterLight.intensity = u >= 1.0 && u < 1.35 ? 3 * Math.sin((u - 1.0) / 0.35 * Math.PI) : 0;
+        if (u >= 1.8) { clearCapture(); job.onDone?.(); }
       }
       if (cooking) {
         // an order: the camera comes in over the bench, each ingredient bowl is picked up and tipped into the pan,
