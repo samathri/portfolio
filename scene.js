@@ -173,7 +173,7 @@ export function buildScene() {
   // the photo lab's lightbox: the name, what it is, and a strip of four frames from the app, repainted as each frame loads.
   // The contact sheet shows one captured frame at a time.
   const labImages = LAB_PRINTS.strip.map(([src]) => { const im = new Image(); im.decoding = 'async'; im.dataset.src = src; return im; });
-  const labView = { on: false, img: null, no: '', title: '', total: '11', a: 1 };
+  const labView = { on: false, img: null, no: '', title: '', total: '11', a: 1, tag: '', clock: '', due: 0, lead: 0, onLead: null };   // img is a still, or the roll's film while it plays
   let captureJob = null; let studioLens = null; let studioGlass = null; let shutterLight = null;
   const labBoardPainter = (pr) => (ctx, w, h, t = 0) => {
     const c = '#a8d4f1';
@@ -188,20 +188,45 @@ export function buildScene() {
       ctx.fillStyle = '#f4f2ee'; ctx.fillRect(mx, my, mw, mh);
       const ix = w * 0.05; const iy = h * 0.06; const iw = w * 0.9; const ih = h * 0.73;
       ctx.fillStyle = '#111115'; ctx.fillRect(ix, iy, iw, ih);
-      const im = labView.img; const s = Math.min(iw / im.naturalWidth, ih / im.naturalHeight); const dw = im.naturalWidth * s; const dh = im.naturalHeight * s;
+      const im = labView.img; const isVideo = im.tagName === 'VIDEO'; const nw = im.videoWidth || im.naturalWidth || 16; const nh = im.videoHeight || im.naturalHeight || 10;
+      const s = Math.min(iw / nw, ih / nh); const dw = nw * s; const dh = nh * s;
       ctx.imageSmoothingQuality = 'high';
       ctx.globalAlpha = Math.max(0.05, a);
-      if (dw < iw - 2 || dh < ih - 2) {
+      if (!isVideo && (dw < iw - 2 || dh < ih - 2)) {
         // a tall or wide crop: the same picture, blown up and blurred, fills the rest of the mount behind it
         const cs = Math.max(iw / im.naturalWidth, ih / im.naturalHeight); const cw = im.naturalWidth * cs; const ch = im.naturalHeight * cs;
         ctx.save(); ctx.beginPath(); ctx.rect(ix, iy, iw, ih); ctx.clip(); ctx.filter = 'blur(28px) brightness(0.45)'; ctx.drawImage(im, ix + (iw - cw) / 2, iy + (ih - ch) / 2, cw, ch); ctx.restore();
       }
       ctx.drawImage(im, ix + (iw - dw) / 2, iy + (ih - dh) / 2, dw, dh); ctx.globalAlpha = 1;
+      if (isVideo) {
+        // a colour reel: the recording keeps its colours and runs as film. The perforations sit still in the dark margin
+        // either side, low in contrast, so they frame the picture without pulling the eye
+        const vx = ix + (iw - dw) / 2; const vy = iy + (ih - dh) / 2; const band = (iw - dw) / 2;
+        if (band > 8) {
+          ctx.fillStyle = '#0b0d11'; ctx.fillRect(ix, iy, band, ih); ctx.fillRect(vx + dw, iy, band, ih);
+          ctx.fillStyle = 'rgba(232,224,205,0.11)'; const hw = Math.min(band * 0.22, w * 0.016); const hh = ih * 0.05; const n = 8;
+          for (let k = 0; k < n; k += 1) { const y = iy + (ih * (k + 0.5)) / n - hh / 2; [vx - band * 0.5 - hw / 2, vx + dw + band * 0.5 - hw / 2].forEach((x) => { ctx.beginPath(); ctx.roundRect(x, y, hw, hh, hh * 0.28); ctx.fill(); }); }
+        }
+        ctx.fillStyle = 'rgba(255,206,140,0.045)'; ctx.fillRect(vx, vy, dw, dh);   // a warm cast
+        ctx.fillStyle = `rgba(0,0,0,${(0.025 + 0.025 * Math.sin(t * 7.3) * Math.sin(t * 1.9)).toFixed(3)})`; ctx.fillRect(vx, vy, dw, dh);   // a soft flicker
+        ctx.fillStyle = 'rgba(255,255,255,0.05)'; for (let k = 0; k < 70; k += 1) ctx.fillRect(vx + Math.random() * dw, vy + Math.random() * dh, 2, 2);   // grain
+        if (Math.sin(t * 1.3) > 0.985) { ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.fillRect(vx + dw * (0.2 + 0.6 * ((Math.sin(Math.floor(t) * 12.9898) + 1) / 2)), vy, 1.5, dh); }   // the odd scratch
+        const vg = ctx.createRadialGradient(vx + dw / 2, vy + dh / 2, dh * 0.45, vx + dw / 2, vy + dh / 2, dw * 0.72); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.32)'); ctx.fillStyle = vg; ctx.fillRect(vx, vy, dw, dh);
+        if (labView.lead > 0) {
+          // the leader: 3, 2, 1, then the film
+          const u = labView.lead / 1.8; const num = Math.min(3, Math.ceil(u * 3)); const sweep = 1 - ((u * 3) % 1); const cx = vx + dw / 2; const cy = vy + dh / 2; const r = dh * 0.3;
+          ctx.fillStyle = '#1a1712'; ctx.fillRect(vx, vy, dw, dh);
+          ctx.strokeStyle = 'rgba(233,226,207,0.5)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(vx, cy); ctx.lineTo(vx + dw, cy); ctx.moveTo(cx, vy); ctx.lineTo(cx, vy + dh); ctx.stroke();
+          ctx.fillStyle = 'rgba(233,226,207,0.16)'; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + sweep * Math.PI * 2); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = '#e9e2cf'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = '#e9e2cf'; ctx.textAlign = 'center'; ctx.font = `800 ${dh * 0.4}px ${K.FONT}`; ctx.letterSpacing = '0px'; ctx.fillText(String(num), cx, cy + dh * 0.02); ctx.textAlign = 'left';
+        }
+      }
       ctx.fillStyle = `rgba(229,35,43,${(0.6 * (1 - a)).toFixed(3)})`; ctx.fillRect(ix, iy, iw, ih);
       ctx.fillStyle = '#6b6257'; ctx.font = `700 ${h * 0.034}px ${K.FONT}`; ctx.letterSpacing = '3px';
-      ctx.fillText(`FRAME ${labView.no}`, ix, h * 0.84); ctx.textAlign = 'right'; ctx.fillText('IMAGE CONVERTER PRO', ix + iw, h * 0.84); ctx.textAlign = 'left';
+      ctx.fillText(labView.tag || `FRAME ${labView.no}`, ix, h * 0.84); ctx.textAlign = 'right'; ctx.fillText('IMAGE CONVERTER PRO', ix + iw, h * 0.84); ctx.textAlign = 'left';
       ctx.fillStyle = c; ctx.font = `800 ${h * 0.056}px ${K.FONT}`; ctx.letterSpacing = '4px'; ctx.fillText(labView.title, w * 0.05, h * 0.945, w * 0.62);
-      ctx.textAlign = 'right'; ctx.fillStyle = '#b8c0cc'; ctx.font = `600 ${h * 0.038}px ${K.FONT}`; ctx.letterSpacing = '3px'; ctx.fillText(`${labView.no} OF ${labView.total}`, w * 0.95, h * 0.945); ctx.textAlign = 'left';
+      ctx.textAlign = 'right'; ctx.fillStyle = '#b8c0cc'; ctx.font = `600 ${h * 0.038}px ${K.FONT}`; ctx.letterSpacing = '3px'; ctx.fillText(labView.clock || `${labView.no} OF ${labView.total}`, w * 0.95, h * 0.945); ctx.textAlign = 'left';
       return;
     }
     ctx.fillStyle = c; ctx.font = `800 ${h * 0.17}px ${K.FONT}`; ctx.letterSpacing = '2px'; ctx.fillText(pr.no, w * 0.05, h * 0.16);
@@ -650,6 +675,9 @@ export function buildScene() {
       // A steady task light keeps the studio equipment visible.
       if (labLamp) labLamp.intensity = labView.on ? 1.8 : 1.2;
       if (labView.img && labStall && labView.a < 1) { labView.a = Math.min(1, labView.a + dt / 0.7); labStall.userData.board.redraw(t); }   // counted in frames, so a paused tab never leaves it half developed
+      // a film on the lightbox: repaint at the film's own rate while it runs
+      if (labView.img && labView.img.tagName === 'VIDEO' && labStall && !labView.hold && !labView.img.paused && t >= labView.due) { labView.due = t + 1 / 24; labStall.userData.board.redraw(t); }
+      if (labView.lead > 0 && labStall) { labView.lead = Math.max(0, labView.lead - dt); labStall.userData.board.redraw(t); if (labView.lead === 0) { const go = labView.onLead; labView.onLead = null; if (go) go(); } }
       if (captureJob) {
         const job = captureJob; job.elapsed += dt;
         const u = job.elapsed; const stage = u < 1.8 ? 0 : u < 2.25 ? 1 : 2;
@@ -752,11 +780,15 @@ export function buildScene() {
         labView.img = null; labStall.userData.board.redraw(0); labCamera('bench', narrow);
       } else { clearCapture(); labPrints.forEach((p) => { p.group.visible = true; }); labStall.userData.foreground.forEach((node) => { node.visible = true; }); labView.img = null; labStall.userData.board.redraw(0); }
     },
-    labFrame(img, { no = '', title = '', total = labView.total, instant = false } = {}) {
+    labFrame(img, { no = '', title = '', total = labView.total, instant = false, tag = '', clock = '', lead = 0, onLead = null } = {}) {
       if (!labStall) return;
-      labView.img = img; labView.no = no; labView.title = title; labView.total = total; labView.a = instant ? 1 : 0;
+      labView.img = img; labView.no = no; labView.title = title; labView.total = total; labView.a = instant ? 1 : 0; labView.tag = tag; labView.clock = clock; labView.due = 0; labView.lead = lead; labView.onLead = onLead; labView.hold = false;
       labStall.userData.board.redraw(lastT);
     },
+    // the film's caption and clock, as it plays
+    labCaption({ title = labView.title, clock = labView.clock } = {}) { labView.title = title; labView.clock = clock; if (labStall && labView.img && (labView.img.paused || labView.img.tagName !== 'VIDEO')) labStall.userData.board.redraw(lastT); },
+    // the film has left the lightbox for the full view: stop repainting the lightbox under it
+    labHold(on) { labView.hold = on; },
     labTotal(n) { labView.total = n; if (labStall && !labView.img) labStall.userData.board.redraw(0); },
   };
 }

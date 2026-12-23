@@ -120,20 +120,20 @@
             <div id="lab-menu">
               <p class="eyebrow">Image Converter Pro · behind the scenes</p>
               <h3>Select a film roll.</h3>
-              <p>Choose a roll, step behind the camera, and take a shot. Explore the project frame by frame on the studio lightbox.</p>
+              <p>Choose a roll, step behind the camera, and take a shot. The print develops, then the roll plays on the studio lightbox as a short film of the app in use.</p>
               <div class="lab-rolls" id="lab-rolls"></div>
-              <p class="lab-footnote">Focus → capture → contact sheet</p>
+              <p class="lab-footnote">Focus → capture → screening</p>
             </div>
             <div id="lab-session" hidden>
-            <div class="lab-process" id="lab-process" aria-label="Photo session"><span>01 Focus</span><span>02 Capture</span><span>03 Review</span></div>
+            <div class="lab-process" id="lab-process" aria-label="Photo session"><span>01 Focus</span><span>02 Capture</span><span>03 Screening</span></div>
             <p class="lab-status" id="lab-status" role="status"></p>
             <p class="eyebrow" id="lab-step" style="--c:#ff3fa8"></p>
             <h3 id="lab-title"></h3>
             <div id="lab-body"></div>
             <div class="lab-nav">
-              <button type="button" class="lab-arrow" id="lab-prev" aria-label="Previous frame">←</button>
-              <span id="lab-count" aria-live="polite"></span>
-              <button type="button" class="lab-arrow" id="lab-next" aria-label="Next frame">→</button>
+              <button type="button" class="lab-arrow" id="lab-prev" aria-label="Pause the film">❚❚</button>
+              <span class="lab-reel"><i class="lab-track"><i id="lab-progress"></i></i><span id="lab-count"></span></span>
+              <button type="button" class="lab-arrow" id="lab-next" aria-label="Play the film from the start">↺</button>
             </div>
             <button type="button" class="lab-change" id="lab-retry" hidden>Reload preview</button>
             <button type="button" class="lab-change" id="lab-change">↶ Film roll library</button>
@@ -195,6 +195,25 @@
     </div>
   </div>
 
-  <script type="module" src="main.js?v=20261027-pickup"></script>
+  <!-- the roll's film, filling the view once the camera has zoomed into the studio screen -->
+  <div class="reel-full" id="reel-full" role="dialog" aria-modal="true" aria-label="Image Converter Pro film" hidden>
+    <div class="reel-edge l" aria-hidden="true"></div><div class="reel-edge r" aria-hidden="true"></div>
+    <div class="reel-screen" id="reel-screen"></div>
+    <div class="reel-vig" aria-hidden="true"></div>
+    <div class="reel-top">
+      <button type="button" id="rf-rolls">↶ Film roll library</button>
+      <button type="button" id="rf-close">Back to the alley</button>
+    </div>
+    <div class="reel-cap">
+      <div class="reel-words"><small id="rf-roll"></small><b id="rf-title"></b><p id="rf-text"></p></div>
+      <div class="reel-ctl">
+        <button type="button" class="lab-arrow" id="rf-play" aria-label="Pause the film">❚❚</button>
+        <button type="button" class="lab-arrow" id="rf-replay" aria-label="Play the film from the start">↺</button>
+        <span id="rf-time"></span>
+      </div>
+      <i class="reel-track"><i id="rf-bar"></i></i>
+    </div>
+  </div>
+  <script type="module" src="main.js?v=20261221-reel"></script>
 </body>
 </html>

@@ -299,9 +299,31 @@ const LAB_FRAMES = [
 const lab = $('#lab'); const labStep = $('#lab-step'); const labTitle = $('#lab-title'); const labBody = $('#lab-body');
 const labCount = $('#lab-count');
 const LAB_ROLLS = [
-  { name: 'From pixels to prints', note: 'Import, set export options, download.', frames: [0, 1, 2], stock: 'Everyday / 03 exposures', color: '#e4a33d' },
-  { name: 'The after-hours pass', note: 'Free rolls, Pro perks & joining the club.', frames: [3, 4, 5, 6], stock: 'After dark / 04 exposures', color: '#d95a85' },
-  { name: 'Studio control room', note: 'Accounts, licensing & studio administration.', frames: [7, 8, 9, 10], stock: 'Backstage / 04 exposures', color: '#638f7b' },
+  { name: 'From pixels to prints', note: 'Import, set export options, download.', frames: [0, 1, 2], stock: 'Everyday / 34 second film', color: '#e4a33d', video: 'video/icp/roll-1.mp4',
+    chapters: [
+      [0, 'Load the film', 'Browse for JPG, PNG, WEBP or AVIF files, drop them in, or paste image URLs one per line.'],
+      [5.8, 'Check the contact sheet', 'Every upload lands on the sheet as a print with its name and size. Take one off, or clear the roll.'],
+      [11.5, 'Pick the formats', 'Tick every output format you want. The equation shows sources times formats.'],
+      [15.9, 'Set a target size', 'Choose a size per image. The server searches the quality setting until each file fits.'],
+      [18.9, 'Develop', 'One press sends the roll to the server, where Sharp converts every file.'],
+      [27.4, 'Download the prints', 'A single file, or one zip of everything, comes straight back.'],
+    ] },
+  { name: 'The after-hours pass', note: 'Free rolls, Pro perks & joining the club.', frames: [3, 4, 5, 6], stock: 'After dark / 54 second film', color: '#d95a85', video: 'video/icp/roll-2.mp4',
+    chapters: [
+      [0, 'A free roll holds five', 'Free users get three rolls of five images. Load more and the extra prints lock as Pro frames.'],
+      [13.6, 'The Pro pass', 'Unlimited conversions, batches of fifty and the AI tools, paid by card, PayPal or bank transfer.'],
+      [30.5, 'AI names and alt text', 'Pro writes a clear file name and alt text for every photo.'],
+      [38.7, 'Create images', 'Describe a picture and Pro makes it, ready to convert.'],
+      [43.7, 'Remove backgrounds', 'Cut a subject out of its background in the browser.'],
+      [48.5, 'Join the club', 'Sign up with an email code or with Google. Pro members get an invite link that earns discounts.'],
+    ] },
+  { name: 'Studio control room', note: 'Accounts, licensing & studio administration.', frames: [7, 8, 9, 10], stock: 'Backstage / 20 second film', color: '#638f7b', video: 'video/icp/roll-3.mp4',
+    chapters: [
+      [0, 'The studio console', 'Membership activity, revenue and the payment review queue in one view.'],
+      [4.9, 'Promotions', 'Longer-plan savings, scheduled sale campaigns, promo codes and referral rewards.'],
+      [9.8, 'Users', 'Each account with its plan, expiry and payments. Grant or revoke Pro, or assign admin access.'],
+      [14.7, 'Pricing & payment setup', 'The monthly price and currency, and the bank details shown for transfers.'],
+    ] },
 ];
 let labOpen = false; let labIdx = 0; let labRoll = null; let labBusy = false; let labRequest = 0; let labReturnFocus = null; let labScrollY = 0;
 let labFrameRequest = 0; let labLoading = false; let rollReady = false;
@@ -327,9 +349,8 @@ const labFrameImage = (f) => {
   return f.el;
 };
 function updateLabArrows() {
-  const at = labRoll ? labRoll.frames.indexOf(labIdx) : 0;
-  $('#lab-prev').setAttribute('aria-disabled', String(!rollReady || labBusy || labLoading || at === 0));
-  $('#lab-next').setAttribute('aria-disabled', String(!rollReady || labBusy || labLoading || !labRoll || at === labRoll.frames.length - 1));
+  const off = String(!rollReady || labBusy || labLoading);
+  $('#lab-prev').setAttribute('aria-disabled', off); $('#lab-next').setAttribute('aria-disabled', off);
 }
 function frameDetails(i) {
   labIdx = i; const f = LAB_FRAMES[i];
@@ -361,15 +382,83 @@ async function showFrame(i) {
     if (request === labFrameRequest) { labLoading = false; updateLabArrows(); }
   }
 }
-function moveFrame(direction) {
-  if (labBusy || labLoading || !rollReady) return;
-  const i = labRoll.frames[labRoll.frames.indexOf(labIdx) + direction];
-  if (i !== undefined) showFrame(i);
+// The roll plays as one film on the lightbox: no steps to click through. The note beside it follows the film.
+const reel = document.createElement('video'); reel.muted = true; reel.playsInline = true; reel.preload = 'auto'; reel.setAttribute('playsinline', '');
+let reelChapter = -1;
+const reelTime = (s) => Math.floor(s / 60) + ':' + pad2(Math.floor(s % 60));
+const reelPlaying = () => !reel.paused && !reel.ended;
+const full = $('#reel-full'); $('#reel-screen').appendChild(reel);
+$$('.reel-edge').forEach((e) => { for (let i = 0; i < 7; i += 1) e.appendChild(document.createElement('i')); });
+function showFull(on) {
+  if (on === !full.hidden) return;
+  full.hidden = !on; market.labHold(on);
+  if (on) { full.animate([{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'none' }], { duration: reduced ? 0 : 650, easing: 'cubic-bezier(.2,.7,.2,1)' }); $('#rf-play').focus({ preventScroll: true }); }
 }
+function reelButtons() {
+  const f = $('#rf-play'); f.textContent = reelPlaying() ? '❚❚' : '▶'; f.setAttribute('aria-label', reelPlaying() ? 'Pause the film' : 'Play the film');
+  const b = $('#lab-prev'); b.textContent = reelPlaying() ? '❚❚' : '▶'; b.setAttribute('aria-label', reelPlaying() ? 'Pause the film' : 'Play the film');
+}
+function reelCaption(force = false) {
+  if (!labRoll || !rollReady) return;
+  const ch = labRoll.chapters; let k = 0;
+  for (let i = 0; i < ch.length; i += 1) if (reel.currentTime >= ch[i][0] - 0.05) k = i;
+  const total = reel.duration || 0;
+  const time = reelTime(reel.currentTime) + ' / ' + reelTime(total);
+  labCount.textContent = time; $('#lab-progress').style.width = (total ? (reel.currentTime / total) * 100 : 0).toFixed(2) + '%';
+  if (k !== reelChapter || force) {
+    reelChapter = k;
+    labStep.textContent = labRoll.name + ' · Scene ' + pad2(k + 1) + ' of ' + pad2(ch.length);
+    labTitle.textContent = ch[k][1]; labBody.replaceChildren();
+    const summary = document.createElement('p'); summary.textContent = ch[k][2]; labBody.appendChild(summary);
+    const list = document.createElement('ol'); list.className = 'reel-scenes';
+    ch.forEach(([at, title], i) => {
+      const li = document.createElement('li'); const b = document.createElement('button'); b.type = 'button';
+      b.textContent = title; if (i === k) b.setAttribute('aria-current', 'true'); if (i < k) b.className = 'seen';
+      const tm = document.createElement('span'); tm.textContent = reelTime(at); b.appendChild(tm);
+      b.addEventListener('click', () => { reel.currentTime = at; reel.play().catch(() => {}); });
+      li.appendChild(b); list.appendChild(li);
+    });
+    labBody.appendChild(list);
+  }
+  $('#rf-roll').textContent = 'Reel ' + pad2(LAB_ROLLS.indexOf(labRoll) + 1) + ' · ' + labRoll.name + ' · scene ' + pad2(k + 1) + ' of ' + pad2(ch.length);
+  $('#rf-title').textContent = ch[k][1]; $('#rf-text').textContent = ch[k][2]; $('#rf-time').textContent = time; $('#rf-bar').style.width = $('#lab-progress').style.width;
+  market.labCaption({ title: ch[k][1].toUpperCase(), clock: time });
+}
+function playRoll() {
+  if (!labRoll) return;
+  const request = ++labFrameRequest; labLoading = true; reelChapter = -1; updateLabArrows();
+  $('#lab-retry').hidden = true; $('#lab-status').textContent = 'Threading the projector…';
+  const src = new URL(labRoll.video, location.href).href;
+  if (reel.src !== src) { reel.src = src; reel.load(); } else reel.currentTime = 0;
+  const start = () => {
+    if (!labOpen || request !== labFrameRequest) return;
+    labLoading = false; updateLabArrows();
+    market.labFrame(reel, { title: labRoll.chapters[0][1].toUpperCase(), instant: true, lead: reduced ? 0 : 1.8, onLead: () => { if (labOpen && request === labFrameRequest) { showFull(true); reel.play().catch(() => { reelButtons(); }); } }, tag: 'REEL ' + pad2(LAB_ROLLS.indexOf(labRoll) + 1) + ' · ' + labRoll.name.toUpperCase(), clock: '0:00' });
+    market.labCamera('print', narrow()); reelCaption(true);
+    $('#lab-status').textContent = reduced ? 'Film ready · press play' : 'Leader running · the film starts by itself';
+    reel.pause(); reelButtons(); if (reduced) showFull(true);
+  };
+  if (reel.readyState >= 2) start(); else reel.addEventListener('loadeddata', start, { once: true });
+}
+reel.addEventListener('timeupdate', () => reelCaption());
+reel.addEventListener('seeked', () => reelCaption());
+reel.addEventListener('play', () => { reelButtons(); if (labOpen && rollReady) $('#lab-status').textContent = 'Now showing · the film plays by itself'; });
+reel.addEventListener('pause', reelButtons);
+reel.addEventListener('ended', () => { reelButtons(); if (labOpen) $('#lab-status').textContent = 'End of the reel · play it again or pick another roll'; });
+reel.addEventListener('error', () => {
+  if (!labOpen || !rollReady) return;
+  labLoading = false; $('#lab-status').textContent = 'This film could not load. Reload the preview to try again.'; $('#lab-retry').hidden = false;
+});
+function stopReel() { reel.pause(); reelChapter = -1; showFull(false); }
+$('#rf-play').addEventListener('click', () => $('#lab-prev').click());
+$('#rf-replay').addEventListener('click', () => $('#lab-next').click());
+$('#rf-rolls').addEventListener('click', () => { chooseRoll(); $('.lab-roll').focus({ preventScroll: true }); });
+$('#rf-close').addEventListener('click', () => closeLab());
+$('.reel-track').addEventListener('click', (e) => { const r = e.currentTarget.getBoundingClientRect(); if (reel.duration) reel.currentTime = ((e.clientX - r.left) / r.width) * reel.duration; });
 function setLabStage(stage, text) {
   lab.dataset.captureStage = String(stage);
   labStep.textContent = labRoll.name + ' · Photo session';
-  labTitle.textContent = ['Finding the focus', 'Taking the shot', 'Your contact sheet'][stage];
+  labTitle.textContent = ['Finding the focus', 'Taking the shot', 'Your film is ready'][stage];
   $$('#lab-process span').forEach((el, i) => { el.classList.toggle('done', i < stage); el.classList.toggle('active', i === stage); });
   $('#lab-status').textContent = text;
 }
@@ -385,7 +474,7 @@ async function captureRoll(i) {
       onStep: setLabStage,
       onDone: () => {
         if (!labOpen || request !== labRequest) return;
-        rollReady = true; labBusy = false; lab.classList.remove('capturing'); showFrame(i);
+        rollReady = true; labBusy = false; lab.classList.remove('capturing'); playRoll();
       },
     });
   } catch {
@@ -396,7 +485,7 @@ async function captureRoll(i) {
   }
 }
 function chooseRoll() {
-  ++labRequest; ++labFrameRequest; labBusy = false; labLoading = false; market.abortCapture(); lab.classList.remove('capturing');
+  stopReel(); ++labRequest; ++labFrameRequest; labBusy = false; labLoading = false; market.abortCapture(); lab.classList.remove('capturing');
   $('#lab-next').removeAttribute('aria-disabled'); $('#lab-menu').hidden = false; $('#lab-session').hidden = true;
   market.labTotal(pad2(LAB_FRAMES.length)); market.labMode(true, { narrow: narrow() });
 }
@@ -410,7 +499,7 @@ function openLab() {
 }
 function closeLab() {
   if (!labOpen) return;
-  ++labRequest; ++labFrameRequest; labBusy = false; labLoading = false; market.abortCapture();
+  stopReel(); ++labRequest; ++labFrameRequest; labBusy = false; labLoading = false; market.abortCapture();
   labOpen = false; lab.hidden = true; document.documentElement.classList.remove('lab-open'); document.body.classList.remove('lab-open');
   market.labMode(false); $('.proj-inner').inert = false;
   (labReturnFocus || $('#lab-open')).focus({ preventScroll: true });
@@ -424,15 +513,17 @@ $('#lab-open').addEventListener('click', openLab);
 $('#spot-lab').addEventListener('click', openLab);
 $('#lab-close').addEventListener('click', closeLab);
 $('#lab-change').addEventListener('click', () => { chooseRoll(); $('.lab-roll').focus({ preventScroll: true }); });
-$('#lab-prev').addEventListener('click', () => moveFrame(-1));
-$('#lab-next').addEventListener('click', () => moveFrame(1));
-$('#lab-retry').addEventListener('click', () => { if (rollReady) showFrame(labIdx); else captureRoll(labIdx); });
+const reelReady = () => rollReady && !labBusy && !labLoading;
+$('#lab-prev').addEventListener('click', () => { if (!reelReady()) return; if (reel.ended) reel.currentTime = 0; if (reel.paused) reel.play().catch(() => {}); else reel.pause(); });
+$('#lab-next').addEventListener('click', () => { if (!reelReady()) return; reel.currentTime = 0; reel.play().catch(() => {}); });
+$('#lab-retry').addEventListener('click', () => { if (rollReady) playRoll(); else captureRoll(labIdx); });
 window.addEventListener('keydown', (e) => {
   if (!labOpen) return;
   if (e.key === 'Escape') { e.preventDefault(); closeLab(); return; }
-  if (!$('#lab-session').hidden && ['ArrowLeft', 'ArrowRight'].includes(e.key)) { e.preventDefault(); moveFrame(e.key === 'ArrowRight' ? 1 : -1); }
+  if (!$('#lab-session').hidden && reelReady() && ['ArrowLeft', 'ArrowRight'].includes(e.key)) { e.preventDefault(); reel.currentTime = Math.max(0, Math.min((reel.duration || 0) - 0.1, reel.currentTime + (e.key === 'ArrowRight' ? 5 : -5))); }
+  if (!$('#lab-session').hidden && reelReady() && e.key === ' ' && document.activeElement.tagName !== 'BUTTON') { e.preventDefault(); $('#lab-prev').click(); }
   if (e.key === 'Tab') {
-    const controls = [...lab.querySelectorAll('button:not(:disabled), a[href]')].filter((el) => el.getClientRects().length);
+    const controls = [...(full.hidden ? lab : full).querySelectorAll('button:not(:disabled), a[href]')].filter((el) => el.getClientRects().length);
     const first = controls[0]; const last = controls.at(-1);
     if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }

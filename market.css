@@ -159,6 +159,16 @@ body.lab-open .proj .proj-text { opacity: 0; pointer-events: none; transition: o
 .lab-nav span { font: 700 .85rem var(--display); letter-spacing: .2em; color: #a7c0d6; }
 .lab-arrow { display: grid; place-items: center; width: 48px; height: 44px; border: 1px solid #64849f; border-radius: 3px; color: #d4ebfb; background: #26394a; font-size: 1.45rem; transition: background .2s; }
 .lab-arrow:hover { background: #38566d; }
+.lab-arrow#lab-prev { font-size: 1rem; }
+.lab-reel { flex: 1; display: grid; gap: 8px; justify-items: center; }
+.lab-track { display: block; width: 100%; height: 3px; background: #384656; }
+.lab-track i { display: block; height: 100%; width: 0; background: #a8d4f1; }
+.reel-scenes { list-style: none; margin: 4px 0 0; padding: 0; display: grid; border-top: 1px solid #384656; }
+.reel-scenes button { display: flex; justify-content: space-between; gap: 12px; width: 100%; padding: 8px 0 8px 12px; border: 0; border-bottom: 1px solid #2a3644; border-left: 2px solid transparent; background: none; text-align: left; color: #8da5ba; font: 600 .78rem var(--display); letter-spacing: .1em; text-transform: uppercase; }
+.reel-scenes button span { color: #5f7488; font-variant-numeric: tabular-nums; }
+.reel-scenes button.seen { color: #a7c0d6; }
+.reel-scenes button[aria-current] { color: #fff; border-left-color: #a8d4f1; }
+.reel-scenes button:hover { color: #fff; }
 .lab-arrow[aria-disabled="true"] { opacity: .3; cursor: default; }
 .lab-change { padding: 12px 0; border: 0; background: none; color: #a7cbe6; font: 700 .75rem var(--display); text-transform: uppercase; letter-spacing: .1em; }
 .lab-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; padding-top: 16px; border-top: 1px solid #384656; }
@@ -365,3 +375,30 @@ body.kitchen-open .spots { opacity: 0; pointer-events: none; }
 
 .ticket .cook-session { flex: 0 0 auto; overflow: visible; padding-right: 32px; }
 .ticket .cook-session h4 { line-height: 1.2; }
+
+/* ---------- the roll's film, full view: a colour reel. The perforations sit still and faint at the edges ---------- */
+.reel-full { position: fixed; inset: 0; z-index: 60; background: #000; color: #eef3f8; }
+.reel-full[hidden] { display: none; }
+.reel-screen { position: absolute; inset: 0 7%; background: #0b0f15; }
+.reel-screen video { width: 100%; height: 100%; object-fit: contain; display: block; filter: contrast(1.05) saturate(.94) sepia(.1); }
+.reel-edge { position: absolute; top: 0; bottom: 0; width: 7%; background: #0b0d11; display: grid; align-content: space-around; justify-items: center; }
+.reel-edge.l { left: 0; } .reel-edge.r { right: 0; }
+.reel-edge i { width: 22%; max-width: 22px; aspect-ratio: 1 / 1.5; border-radius: 18%; background: rgba(232, 224, 205, .1); }
+.reel-vig { position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 12vw 1vw rgba(0, 0, 0, .5); }
+.reel-top { position: absolute; left: 9%; right: 9%; top: 18px; display: flex; justify-content: space-between; gap: 12px; }
+.reel-top button { padding: 9px 14px; border: 1px solid rgba(255, 255, 255, .45); background: rgba(5, 8, 12, .6); color: #fff; font: 700 .75rem var(--display); letter-spacing: .16em; text-transform: uppercase; }
+.reel-top button:hover { background: rgba(255, 255, 255, .16); }
+.reel-cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 70px 9% 20px; background: linear-gradient(transparent, rgba(5, 8, 12, .93) 55%); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 24px; align-items: end; }
+.reel-words small { display: block; font: 700 .72rem var(--display); letter-spacing: .2em; text-transform: uppercase; color: #a8d4f1; }
+.reel-words b { display: block; font: 800 clamp(1.6rem, 3.4vw, 2.8rem) var(--display); text-transform: uppercase; line-height: 1; margin: 4px 0; }
+.reel-words p { margin: 0; color: #c9d3de; font-size: .98rem; max-width: 60ch; }
+.reel-ctl { display: flex; align-items: center; gap: 10px; }
+.reel-ctl span { font: 700 .85rem var(--display); letter-spacing: .16em; color: #a7c0d6; min-width: 7.5em; text-align: right; font-variant-numeric: tabular-nums; }
+.reel-ctl #rf-play { font-size: 1rem; }
+.reel-track { grid-column: 1 / -1; display: block; height: 4px; background: rgba(255, 255, 255, .18); cursor: pointer; }
+.reel-track i { display: block; height: 100%; width: 0; background: #a8d4f1; }
+@media (max-width: 899px) {
+  .reel-screen { inset: 0 4%; } .reel-edge { width: 4%; }
+  .reel-top { left: 6%; right: 6%; top: 12px; } .reel-top button { padding: 8px 10px; font-size: .68rem; }
+  .reel-cap { padding: 50px 6% 14px; grid-template-columns: 1fr; } .reel-words p { font-size: .88rem; } .reel-ctl span { text-align: left; }
+}
