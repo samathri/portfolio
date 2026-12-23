@@ -229,6 +229,23 @@ export function buildScene() {
       ctx.textAlign = 'right'; ctx.fillStyle = '#b8c0cc'; ctx.font = `600 ${h * 0.038}px ${K.FONT}`; ctx.letterSpacing = '3px'; ctx.fillText(labView.clock || `${labView.no} OF ${labView.total}`, w * 0.95, h * 0.945); ctx.textAlign = 'left';
       return;
     }
+    if (labView.pick) {
+      // a roll under the pointer: its number fills the left of the screen, its name and the steps of its clip sit beside it
+      const pk = labView.pick;
+      ctx.fillStyle = pk.color; ctx.font = `800 ${h * 0.62}px ${K.FONT}`; ctx.letterSpacing = '0px'; ctx.fillText(pk.no, w * 0.05, h * 0.53);
+      const nx = w * 0.05 + ctx.measureText(pk.no).width + w * 0.05;
+      ctx.fillStyle = pk.color; ctx.font = `700 ${h * 0.045}px ${K.FONT}`; ctx.letterSpacing = '6px'; ctx.fillText('ROLL ' + pk.no + ' \u00b7 IN THIS CLIP', nx, h * 0.14);
+      ctx.fillStyle = '#f4ecd8'; ctx.font = `800 ${h * 0.105}px ${K.FONT}`; ctx.letterSpacing = '2px'; ctx.fillText(pk.name, nx, h * 0.27, w * 0.95 - nx);
+      ctx.fillStyle = pk.color; ctx.fillRect(nx, h * 0.345, w * 0.95 - nx, 3);
+      const rowH = Math.min(h * 0.095, (h * 0.5) / pk.items.length);
+      pk.items.forEach((item, i) => {
+        const y = h * 0.43 + i * rowH;
+        ctx.fillStyle = pk.color; ctx.font = `800 ${rowH * 0.6}px ${K.FONT}`; ctx.letterSpacing = '1px'; ctx.fillText(String(i + 1).padStart(2, '0'), nx, y);
+        ctx.fillStyle = '#d5dee8'; ctx.font = `600 ${rowH * 0.6}px ${K.FONT}`; ctx.letterSpacing = '2px'; ctx.fillText(item, nx + w * 0.045, y, w * 0.95 - nx - w * 0.045);
+      });
+      ctx.fillStyle = '#b8c0cc'; ctx.font = `600 ${h * 0.036}px ${K.FONT}`; ctx.letterSpacing = '3px'; ctx.fillText('IMAGE CONVERTER PRO', w * 0.05, h * 0.945); ctx.textAlign = 'right'; ctx.fillText('CLICK TO PLAY', w * 0.95, h * 0.945); ctx.textAlign = 'left';
+      return;
+    }
     ctx.fillStyle = c; ctx.font = `800 ${h * 0.17}px ${K.FONT}`; ctx.letterSpacing = '2px'; ctx.fillText(pr.no, w * 0.05, h * 0.16);
     ctx.fillStyle = '#f4ecd8'; ctx.font = `800 ${h * 0.1}px ${K.FONT}`; ctx.letterSpacing = '3px'; ctx.fillText(pr.name, w * 0.16, h * 0.125, w * 0.5);
     ctx.fillStyle = '#b8c0cc'; ctx.font = `600 ${h * 0.045}px ${K.FONT}`; ctx.letterSpacing = '4px'; ctx.fillText(pr.kind, w * 0.16, h * 0.225, w * 0.5);
@@ -642,8 +659,8 @@ export function buildScene() {
     // nothing is hidden for the zoom to the screen: hiding the bench lights made every material recompile, a freeze of seconds on the first roll
     labPrints.forEach((p) => { p.group.visible = true; }); labStall.userData.foreground.forEach((node) => { node.visible = true; });
     if (view === 'bench') {
-      labStall.localToWorld(narrow ? cam.eye.set(-0.7, 2.0, 3.7) : cam.eye.set(-0.05, 1.9, 3.4));
-      labStall.localToWorld(narrow ? cam.look.set(-0.7, 0.2, 0.25) : cam.look.set(-0.05, 1.55, 0.1));
+      labStall.localToWorld(narrow ? cam.eye.set(-0.7, 2.0, 3.7) : cam.eye.set(-0.05, 1.95, 4.15));
+      labStall.localToWorld(narrow ? cam.look.set(-0.7, 0.2, 0.25) : cam.look.set(-0.05, 1.85, 0.1));
     } else {
       labStall.localToWorld(narrow ? cam.eye.set(0.5, 1.65, 4.3) : cam.eye.set(1.08, 1.82, 2.15));
       labStall.localToWorld(narrow ? cam.look.set(0.5, 0.3, -0.55) : cam.look.set(1.08, 1.8, -0.55));
@@ -793,6 +810,8 @@ export function buildScene() {
     labLead(seconds, onLead = null) { labView.lead = seconds; labView.lead0 = seconds; labView.onLead = onLead; },
     // the film has left the lightbox for the full view: stop repainting the lightbox under it
     labHold(on) { labView.hold = on; },
+    // the roll under the pointer, shown on the lightbox; null puts the lightbox back to its own board
+    labPick(pick) { labView.pick = pick; if (labStall && !labView.img) labStall.userData.board.redraw(lastT); },
     labTotal(n) { labView.total = n; if (labStall && !labView.img) labStall.userData.board.redraw(0); },
   };
 }

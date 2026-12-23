@@ -9,11 +9,22 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="market.css?v=20261027-pickup" />
-  <script type="importmap">{ "imports": { "three": "./vendor/three.module.js", "./scene.js": "./scene.js?v=20261027-pickup", "./kit.js": "./kit.js?v=20261027-pickup" } }</script>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2306070c'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-family='Arial Narrow,Arial,sans-serif' font-weight='800' font-size='20' fill='%23ff3fa8'%3ES%3C/text%3E%3C/svg%3E" />
+  <meta property="og:title" content="Samathri Abhayapala · AI full-stack developer" />
+  <meta property="og:description" content="Walk a neon night market: who she is, what she works with, what she has shipped, and how to reach her." />
+  <meta property="og:type" content="website" />
+  <link rel="stylesheet" href="market.css?v=20261223-nav" />
+  <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js", "./scene.js": "./scene.js?v=20261223-nav", "./kit.js": "./kit.js?v=20261027-pickup" } }</script>
 </head>
 <body>
+  <a class="skip" id="skip" href="#about">Skip to the content</a>
+  <nav class="site-nav" id="site-nav" aria-label="Sections">
+    <a href="#top" data-go="top">Gate</a><a href="#about" data-go="0">About</a><a href="#skills" data-go="1">Skills</a><a href="#projects" data-go="2">Projects</a><a href="#contact" data-go="3">Contact</a>
+  </nav>
   <canvas id="hall" aria-hidden="true"></canvas>
+  <p class="walk-hint" id="walk-hint" aria-hidden="true"><span class="wide">Scroll to walk in</span><span class="touch">Swipe up to walk in</span><i></i></p>
+  <p class="boot" id="boot" role="status">Opening the night market…</p>
+  <noscript><p class="boot">This site needs JavaScript to draw the market. Email samathri.15@gmail.com to get in touch.</p></noscript>
   <div class="scrim" id="scrim" aria-hidden="true"></div>
   <div class="scrim bottom" id="scrim-bottom" aria-hidden="true"></div>
   <div class="scrim side" id="scrim-left" aria-hidden="true"></div>
@@ -21,7 +32,7 @@
 
   <main id="main">
     <!-- the gate: the name is the neon sign in the alley, nothing sits over it -->
-    <section class="hero" id="top" aria-label="Samathri Abhayapala, AI full-stack developer"></section>
+    <section class="hero" id="top"><h1 class="sr">Samathri Abhayapala, AI full-stack developer and prompt code engineer</h1></section>
 
     <div class="walk" aria-hidden="true"></div>
 
@@ -44,7 +55,18 @@
     <div class="walk" aria-hidden="true"></div>
 
     <!-- ===== 02 · SKILLS: the noodle bar itself. MENU on the counter opens the skills as tonight's menu; ORDER at the wok cooks a dish ===== -->
-    <section class="page skills" id="skills" data-stop="1" aria-label="My skills: the noodle bar"></section>
+    <section class="page skills" id="skills" data-stop="1" aria-label="My skills: the noodle bar">
+      <!-- the same skills as text: read by screen readers and search engines, and shown when the 3D market cannot be drawn -->
+      <div class="skills-text">
+        <h3>My skills</h3>
+        <dl>
+          <div><dt>Front end</dt><dd>HTML, CSS, JavaScript, React</dd></div>
+          <div><dt>Back end</dt><dd>PHP, Node.js, Python</dd></div>
+          <div><dt>Database</dt><dd>MySQL</dd></div>
+          <div><dt>Tools and workflow</dt><dd>Git, WordPress, Figma, Canva, Claude Code, ChatGPT</dd></div>
+        </dl>
+      </div>
+    </section>
 
     <div class="walk" aria-hidden="true"></div>
 
@@ -60,7 +82,7 @@
               <p class="proj-kind">Secure online pharmacy</p>
               <p class="lede">QR-verified prescriptions, secure ordering and admin panels for the pharmacy team.</p>
               <p class="proj-stackline">PHP · MySQL · AJAX · jQuery</p>
-              <a class="btn" href="https://aquamarine-bat-868801.hostingersite.com/media-o2/" target="_blank" rel="noopener noreferrer">Open the site</a>
+              <span class="btn offline"  data-was="https://aquamarine-bat-868801.hostingersite.com/media-o2/">Site offline right now</span>
             </div>
           </article>
           <article class="proj" data-index="1" data-side="left">
@@ -97,7 +119,7 @@
               <p class="proj-kind" style="--c:#7cf29a">Export business</p>
               <p class="lede">A custom WordPress theme with SEO built in from day one.</p>
               <p class="proj-stackline">WordPress · SEO</p>
-              <a class="btn" style="--c:#7cf29a" href="https://munasingheinternational.com/" target="_blank" rel="noopener noreferrer">Open the site</a>
+              <span class="btn offline" style="--c:#7cf29a" data-was="https://munasingheinternational.com/">Site offline right now</span>
             </div>
           </article>
           <article class="proj" data-index="4" data-side="right">
@@ -108,7 +130,7 @@
               <p class="proj-kind" style="--c:#5fe9ff">Jewelry store</p>
               <p class="lede">Category filters and an admin panel the owner can run without help.</p>
               <p class="proj-stackline">PHP · MySQL</p>
-              <a class="btn" style="--c:#5fe9ff" href="https://sienna-gnu-559291.hostingersite.com/" target="_blank" rel="noopener noreferrer">Open the site</a>
+              <span class="btn offline" style="--c:#5fe9ff" data-was="https://sienna-gnu-559291.hostingersite.com/">Site offline right now</span>
             </div>
           </article>
         </div>
@@ -118,9 +140,9 @@
         <div class="lab-note">
             <div class="lab-ticket-head"><span>Studio 03 / Image lab</span><span>Contact sheets</span></div>
             <div id="lab-menu">
-              <p class="eyebrow">Image Converter Pro · behind the scenes</p>
-              <h3>Select a film roll.</h3>
-              <p>Choose a roll, step behind the camera, and take a shot. The print develops, then the roll plays on the studio lightbox as a short film of the app in use.</p>
+              <p class="eyebrow">Image Converter Pro</p>
+              <h3>Pick a roll</h3>
+              <p>The camera takes the shot, then the film plays.</p>
               <div class="lab-rolls" id="lab-rolls"></div>
               <p class="lab-footnote">Focus → capture → screening</p>
             </div>
@@ -163,6 +185,7 @@
             <li><span>GitHub</span><a href="https://github.com/samathri" target="_blank" rel="noopener noreferrer">samathri</a></li>
             <li><span>Location</span>Colombo, Sri Lanka</li>
           </ul>
+          <p class="fine-print">The rain in this alley follows the weather where you are. To do that, your approximate location is looked up from your network address by geojs.io and passed to Open-Meteo. Nothing is stored by this site.</p>
           <a class="btn" id="email-btn" href="mailto:samathri.15@gmail.com?subject=Let%27s%20talk%20about%20a%20project">Email me</a>
         </div>
         <div class="booth-col" aria-hidden="true"></div>
@@ -202,18 +225,21 @@
     <div class="reel-vig" aria-hidden="true"></div>
     <div class="reel-top">
       <button type="button" id="rf-rolls">↶ Film roll library</button>
+      <button type="button" id="rf-turn" aria-pressed="false">⟳ Rotate</button>
       <button type="button" id="rf-close">Back to the alley</button>
     </div>
     <div class="reel-cap">
       <div class="reel-words"><small id="rf-roll"></small><b id="rf-title"></b><p id="rf-text"></p></div>
       <div class="reel-ctl">
+        <button type="button" class="lab-arrow" id="rf-back" aria-label="Previous step">⏮</button>
         <button type="button" class="lab-arrow" id="rf-play" aria-label="Pause the film">❚❚</button>
+        <button type="button" class="lab-arrow" id="rf-fwd" aria-label="Next step">⏭</button>
         <button type="button" class="lab-arrow" id="rf-replay" aria-label="Play the film from the start">↺</button>
         <span id="rf-time"></span>
       </div>
       <i class="reel-track"><i id="rf-bar"></i></i>
     </div>
   </div>
-  <script type="module" src="main.js?v=20261223-pace"></script>
+  <script type="module" src="main.js?v=20261223-nav"></script>
 </body>
 </html>

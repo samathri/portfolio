@@ -45,7 +45,9 @@ $$('.page .inner:not(.proj-inner):not(.contact-inner):not(.skills-inner), .conta
 
 /* ---------- renderer, scene ---------- */
 const canvas = $('#hall');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
+catch (err) { document.body.classList.add('in', 'no-scene'); const boot = document.getElementById('boot'); if (boot) boot.remove(); throw err; }
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -187,7 +189,7 @@ function goTo(i) {
 window.addEventListener('scroll', () => {
   if (labOpen && Math.abs(window.scrollY - labScrollY) > 1) { window.scrollTo({ top: labScrollY, behavior: 'instant' }); return; }
   if (ticket.classList.contains('open') && Math.abs(window.scrollY - kitchenScrollY) > 1) { window.scrollTo({ top: kitchenScrollY, behavior: 'instant' }); return; }
-  readScroll(); if (!animating && !lockP) cur = nearestStop();
+  readScroll(); if (!animating && !lockP) cur = nearestStop(); markPlace();
 }, { passive: true });
 // one wheel notch (one click of a mouse wheel, or the same distance on a trackpad) moves one stop
 const NOTCH = 60;
@@ -299,7 +301,7 @@ const LAB_FRAMES = [
 const lab = $('#lab'); const labStep = $('#lab-step'); const labTitle = $('#lab-title'); const labBody = $('#lab-body');
 const labCount = $('#lab-count');
 const LAB_ROLLS = [
-  { name: 'From pixels to prints', note: 'Import, set export options, download.', frames: [0, 1, 2], stock: 'Everyday / 34 second film', color: '#e4a33d', video: 'video/icp/roll-1.mp4',
+  { name: 'From pixels to prints', note: 'Import, set export options, download.', frames: [0, 1, 2], stock: 'Roll 01 · 0:34', color: '#e4a33d', video: 'video/icp/roll-1.mp4',
     chapters: [
       [0, 'Load the film', 'Browse for JPG, PNG, WEBP or AVIF files, drop them in, or paste image URLs one per line.'],
       [5.8, 'Check the contact sheet', 'Every upload lands on the sheet as a print with its name and size. Take one off, or clear the roll.'],
@@ -308,7 +310,7 @@ const LAB_ROLLS = [
       [18.9, 'Develop', 'One press sends the roll to the server, where Sharp converts every file.'],
       [27.4, 'Download the prints', 'A single file, or one zip of everything, comes straight back.'],
     ] },
-  { name: 'The after-hours pass', note: 'Free rolls, Pro perks & joining the club.', frames: [3, 4, 5, 6], stock: 'After dark / 54 second film', color: '#d95a85', video: 'video/icp/roll-2.mp4',
+  { name: 'The after-hours pass', note: 'Free rolls, Pro perks & joining the club.', frames: [3, 4, 5, 6], stock: 'Roll 02 · 0:54', color: '#d95a85', video: 'video/icp/roll-2.mp4',
     chapters: [
       [0, 'A free roll holds five', 'Free users get three rolls of five images. Load more and the extra prints lock as Pro frames.'],
       [13.6, 'The Pro pass', 'Unlimited conversions, batches of fifty and the AI tools, paid by card, PayPal or bank transfer.'],
@@ -317,7 +319,7 @@ const LAB_ROLLS = [
       [43.7, 'Remove backgrounds', 'Cut a subject out of its background in the browser.'],
       [48.5, 'Join the club', 'Sign up with an email code or with Google. Pro members get an invite link that earns discounts.'],
     ] },
-  { name: 'Studio control room', note: 'Accounts, licensing & studio administration.', frames: [7, 8, 9, 10], stock: 'Backstage / 20 second film', color: '#638f7b', video: 'video/icp/roll-3.mp4',
+  { name: 'Studio control room', note: 'Accounts, licensing & studio administration.', frames: [7, 8, 9, 10], stock: 'Roll 03 · 0:20', color: '#638f7b', video: 'video/icp/roll-3.mp4',
     chapters: [
       [0, 'The studio console', 'Membership activity, revenue and the payment review queue in one view.'],
       [4.9, 'Promotions', 'Longer-plan savings, scheduled sale campaigns, promo codes and referral rewards.'],
@@ -325,20 +327,28 @@ const LAB_ROLLS = [
       [14.7, 'Pricing & payment setup', 'The monthly price and currency, and the bank details shown for transfers.'],
     ] },
 ];
+let quietFocus = false; const focusQuietly = (el) => { quietFocus = true; el.focus({ preventScroll: true }); quietFocus = false; };
 let labOpen = false; let labIdx = 0; let labRoll = null; let labBusy = false; let labRequest = 0; let labReturnFocus = null; let labScrollY = 0;
 let labFrameRequest = 0; let labLoading = false; let rollReady = false;
 const pad2 = (n) => String(n).padStart(2, '0');
 LAB_ROLLS.forEach((roll, i) => {
   const b = document.createElement('button'); b.type = 'button'; b.className = 'lab-roll'; b.style.setProperty('--stock', roll.color);
-  const can = document.createElement('span'); can.className = 'film-can'; can.textContent = pad2(i + 1); can.setAttribute('aria-hidden', 'true');
-  const label = document.createElement('span');
-  const small = document.createElement('small'); small.textContent = roll.stock;
+  const can = document.createElement('i'); can.textContent = String(i + 1); can.setAttribute('aria-hidden', 'true');
   const title = document.createElement('b'); title.textContent = roll.name;
-  const note = document.createElement('span'); note.textContent = roll.note;
-  label.append(small, title, note); b.append(can, label);
+  // what the clip shows, in a small card over the chip
+  const tip = document.createElement('span'); tip.className = 'roll-tip';
+  const tipHead = document.createElement('small'); tipHead.textContent = 'In this clip';
+  const tipList = document.createElement('span'); tipList.className = 'roll-tip-list';
+  roll.chapters.forEach(([, name]) => { const row = document.createElement('span'); row.textContent = name; tipList.appendChild(row); });
+  tip.append(tipHead, tipList); b.append(can, title, tip);
+  b.setAttribute('aria-label', 'Roll ' + (i + 1) + ', ' + roll.name + '. Shows: ' + roll.chapters.map((c) => c[1]).join(', '));
+  const showPick = () => market.labPick({ no: pad2(i + 1), name: roll.name.toUpperCase(), color: roll.color, items: roll.chapters.map((c) => c[1].toUpperCase()) });
+  b.addEventListener('pointerenter', showPick); b.addEventListener('focus', () => { if (!quietFocus && b.matches(':focus-visible')) showPick(); });
+  b.addEventListener('pointerleave', () => { if (!labRoll) market.labPick(null); }); b.addEventListener('blur', () => { if (!labRoll) market.labPick(null); });
   b.addEventListener('click', () => {
-    labRoll = roll; rollReady = false; $('#lab-menu').hidden = true; $('#lab-session').hidden = false;
-    captureRoll(roll.frames[0]); $('#lab-change').focus({ preventScroll: true });
+    labRoll = roll; rollReady = false; lab.classList.remove('picking'); $('#lab-menu').hidden = true; $('#lab-session').hidden = false;
+    showPick(); const src = new URL(roll.video, location.href).href; if (reel.src !== src) { reel.src = src; reel.load(); }
+    rollReady = true; labBusy = false; playRoll();
   });
   $('#lab-rolls').appendChild(b);
 });
@@ -449,10 +459,18 @@ reel.addEventListener('error', () => {
   if (!labOpen || !rollReady) return;
   labLoading = false; $('#lab-status').textContent = 'This film could not load. Reload the preview to try again.'; $('#lab-retry').hidden = false;
 });
-function stopReel() { reel.pause(); reelChapter = -1; showFull(false); }
+function stopReel() { reel.pause(); reelChapter = -1; showFull(false); setTurn(false); }
+function setTurn(on) { full.classList.toggle('turn', on); $('#rf-turn').setAttribute('aria-pressed', String(on)); $('#rf-turn').textContent = on ? '⟲ Upright' : '⟳ Rotate'; }
+$('#rf-turn').addEventListener('click', () => setTurn(!full.classList.contains('turn')));
+window.addEventListener('orientationchange', () => setTurn(false));
 $('#rf-play').addEventListener('click', () => $('#lab-prev').click());
+// step back and forward through the film's scenes
+const sceneAt = (t) => { let k = 0; labRoll.chapters.forEach((c, i) => { if (t >= c[0] - 0.05) k = i; }); return k; };
+const stepFilm = (d) => { if (!labRoll || !reelReady()) return; const ch = labRoll.chapters; const now = sceneAt(reel.currentTime); const back = d < 0 && reel.currentTime - ch[now][0] > 2 ? 0 : d; const k = Math.max(0, Math.min(ch.length - 1, now + back)); reel.currentTime = ch[k][0]; reelCaption(); reel.play().catch(() => {}); };
+$('#rf-back').addEventListener('click', () => stepFilm(-1));
+$('#rf-fwd').addEventListener('click', () => stepFilm(1));
 $('#rf-replay').addEventListener('click', () => $('#lab-next').click());
-$('#rf-rolls').addEventListener('click', () => { chooseRoll(); $('.lab-roll').focus({ preventScroll: true }); });
+$('#rf-rolls').addEventListener('click', () => { chooseRoll(); focusQuietly($('.lab-roll')); });
 $('#rf-close').addEventListener('click', () => closeLab());
 $('.reel-track').addEventListener('click', (e) => { const r = e.currentTarget.getBoundingClientRect(); if (reel.duration) reel.currentTime = ((e.clientX - r.left) / r.width) * reel.duration; });
 function setLabStage(stage, text) {
@@ -483,8 +501,8 @@ async function captureRoll(i) {
   }
 }
 function chooseRoll() {
-  stopReel(); ++labRequest; ++labFrameRequest; labBusy = false; labLoading = false; market.abortCapture(); lab.classList.remove('capturing');
-  $('#lab-next').removeAttribute('aria-disabled'); $('#lab-menu').hidden = false; $('#lab-session').hidden = true;
+  stopReel(); labRoll = null; market.labPick(null); ++labRequest; ++labFrameRequest; labBusy = false; labLoading = false; market.abortCapture(); lab.classList.remove('capturing');
+  $('#lab-next').removeAttribute('aria-disabled'); lab.classList.add('picking'); $('#lab-menu').hidden = false; $('#lab-session').hidden = true;
   market.labTotal(pad2(LAB_FRAMES.length)); market.labMode(true, { narrow: narrow() });
 }
 function openLab() {
@@ -493,13 +511,13 @@ function openLab() {
   cancelAnimationFrame(animId); animating = false; cur = sectionStop[2] + 4;
   labScrollY = stops[cur]; window.scrollTo({ top: labScrollY, behavior: 'instant' }); readScroll();
   labOpen = true; lab.hidden = false; document.documentElement.classList.add('lab-open'); document.body.classList.add('lab-open');
-  $('.proj-inner').inert = true; chooseRoll(); $('.lab-roll').focus({ preventScroll: true });
+  $('.proj-inner').inert = true; chooseRoll(); focusQuietly($('.lab-roll'));
 }
 function closeLab() {
   if (!labOpen) return;
   stopReel(); ++labRequest; ++labFrameRequest; labBusy = false; labLoading = false; market.abortCapture();
   labOpen = false; lab.hidden = true; document.documentElement.classList.remove('lab-open'); document.body.classList.remove('lab-open');
-  market.labMode(false); $('.proj-inner').inert = false;
+  labRoll = null; market.labPick(null); market.labMode(false); $('.proj-inner').inert = false;
   (labReturnFocus || $('#lab-open')).focus({ preventScroll: true });
 }
 window.addEventListener('resize', () => {
@@ -510,7 +528,7 @@ window.addEventListener('resize', () => {
 $('#lab-open').addEventListener('click', openLab);
 $('#spot-lab').addEventListener('click', openLab);
 $('#lab-close').addEventListener('click', closeLab);
-$('#lab-change').addEventListener('click', () => { chooseRoll(); $('.lab-roll').focus({ preventScroll: true }); });
+$('#lab-change').addEventListener('click', () => { chooseRoll(); focusQuietly($('.lab-roll')); });
 const reelReady = () => rollReady && !labBusy && !labLoading;
 $('#lab-prev').addEventListener('click', () => { if (!reelReady()) return; if (reel.ended) reel.currentTime = 0; if (reel.paused) reel.play().catch(() => {}); else reel.pause(); });
 $('#lab-next').addEventListener('click', () => { if (!reelReady()) return; reel.currentTime = 0; reel.play().catch(() => {}); });
@@ -831,3 +849,16 @@ window.__nm = {
   step(dt, t) { step(dt, t, false); },
   render(t) { step(0.0001, t, true); },
 };
+
+/* ---------- finding your way: section links, a skip link, and a hint at the gate ---------- */
+function markPlace() {
+  let at = -1; sectionStop.forEach((s, k) => { if (cur >= s - 1) at = k; });
+  $$('#site-nav a').forEach((a) => { const on = a.dataset.go === (at < 0 ? 'top' : String(at)); a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+  document.body.classList.toggle('at-gate', cur === 0 && window.scrollY < 40);
+}
+$$('#site-nav a').forEach((a) => a.addEventListener('click', (e) => {
+  e.preventDefault(); if (labOpen || ticket.classList.contains('open')) return;
+  goTo(a.dataset.go === 'top' ? 0 : sectionStop[Number(a.dataset.go)]); markPlace();
+}));
+$('#skip').addEventListener('click', (e) => { e.preventDefault(); goTo(sectionStop[0]); markPlace(); $('#about').setAttribute('tabindex', '-1'); $('#about').focus({ preventScroll: true }); });
+markPlace();
