@@ -338,7 +338,6 @@ LAB_ROLLS.forEach((roll, i) => {
   label.append(small, title, note); b.append(can, label);
   b.addEventListener('click', () => {
     labRoll = roll; rollReady = false; $('#lab-menu').hidden = true; $('#lab-session').hidden = false;
-    roll.frames.forEach((frame) => labFrameImage(LAB_FRAMES[frame]));
     captureRoll(roll.frames[0]); $('#lab-change').focus({ preventScroll: true });
   });
   $('#lab-rolls').appendChild(b);
@@ -392,7 +391,7 @@ $$('.reel-edge').forEach((e) => { for (let i = 0; i < 7; i += 1) e.appendChild(d
 function showFull(on) {
   if (on === !full.hidden) return;
   full.hidden = !on; market.labHold(on);
-  if (on) { full.animate([{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'none' }], { duration: reduced ? 0 : 650, easing: 'cubic-bezier(.2,.7,.2,1)' }); $('#rf-play').focus({ preventScroll: true }); }
+  if (on) { full.animate([{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'none' }], { duration: reduced ? 0 : 400, easing: 'cubic-bezier(.2,.7,.2,1)' }); $('#rf-play').focus({ preventScroll: true }); }
 }
 function reelButtons() {
   const f = $('#rf-play'); f.textContent = reelPlaying() ? '❚❚' : '▶'; f.setAttribute('aria-label', reelPlaying() ? 'Pause the film' : 'Play the film');
@@ -429,16 +428,17 @@ function playRoll() {
   const request = ++labFrameRequest; labLoading = true; reelChapter = -1; updateLabArrows();
   $('#lab-retry').hidden = true; $('#lab-status').textContent = 'Threading the projector…';
   const src = new URL(labRoll.video, location.href).href;
-  if (reel.src !== src) { reel.src = src; reel.load(); } else reel.currentTime = 0;
+  if (reel.src !== src) { reel.src = src; reel.load(); } else if (reel.currentTime > 0) reel.currentTime = 0;
   const start = () => {
     if (!labOpen || request !== labFrameRequest) return;
     labLoading = false; updateLabArrows();
-    market.labFrame(reel, { title: labRoll.chapters[0][1].toUpperCase(), instant: true, lead: reduced ? 0 : 1.8, onLead: () => { if (labOpen && request === labFrameRequest) { showFull(true); reel.play().catch(() => { reelButtons(); }); } }, tag: 'REEL ' + pad2(LAB_ROLLS.indexOf(labRoll) + 1) + ' · ' + labRoll.name.toUpperCase(), clock: '0:00' });
+    market.labLead(reduced ? 0 : 0.55, () => { if (labOpen && request === labFrameRequest) { showFull(true); reel.play().catch(() => { reelButtons(); }); } });
     market.labCamera('print', narrow()); reelCaption(true);
-    $('#lab-status').textContent = reduced ? 'Film ready · press play' : 'Leader running · the film starts by itself';
+    $('#lab-status').textContent = reduced ? 'Film ready · press play' : 'Zooming to the screen…';
     reel.pause(); reelButtons(); if (reduced) showFull(true);
   };
-  if (reel.readyState >= 2) start(); else reel.addEventListener('loadeddata', start, { once: true });
+  if (reel.readyState >= 2) start();
+  else { let went = false; const once = () => { if (went) return; went = true; reel.removeEventListener('loadeddata', once); reel.removeEventListener('canplay', once); start(); }; reel.addEventListener('loadeddata', once); reel.addEventListener('canplay', once); }
 }
 reel.addEventListener('timeupdate', () => reelCaption());
 reel.addEventListener('seeked', () => reelCaption());
@@ -467,9 +467,7 @@ async function captureRoll(i) {
   const request = ++labRequest; labBusy = true; lab.classList.add('capturing');
   $('#lab-retry').hidden = true; frameDetails(i); setLabStage(0, 'Setting up the shot…');
   try {
-    const im = labFrameImage(LAB_FRAMES[i]);
-    await im.decode();
-    if (!labOpen || request !== labRequest) return;
+    const src = new URL(labRoll.video, location.href).href; if (reel.src !== src) { reel.src = src; reel.load(); }
     market.capturePhoto({ narrow: narrow(), reduced,
       onStep: setLabStage,
       onDone: () => {

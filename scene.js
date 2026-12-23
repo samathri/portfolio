@@ -212,7 +212,7 @@ export function buildScene() {
         ctx.fillStyle = 'rgba(255,255,255,0.05)'; for (let k = 0; k < 70; k += 1) ctx.fillRect(vx + Math.random() * dw, vy + Math.random() * dh, 2, 2);   // grain
         if (Math.sin(t * 1.3) > 0.985) { ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.fillRect(vx + dw * (0.2 + 0.6 * ((Math.sin(Math.floor(t) * 12.9898) + 1) / 2)), vy, 1.5, dh); }   // the odd scratch
         const vg = ctx.createRadialGradient(vx + dw / 2, vy + dh / 2, dh * 0.45, vx + dw / 2, vy + dh / 2, dw * 0.72); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.32)'); ctx.fillStyle = vg; ctx.fillRect(vx, vy, dw, dh);
-        if (labView.lead > 0) {
+        if (labView.lead > 0 && labView.lead0 >= 1) {
           // the leader: 3, 2, 1, then the film
           const u = labView.lead / 1.8; const num = Math.min(3, Math.ceil(u * 3)); const sweep = 1 - ((u * 3) % 1); const cx = vx + dw / 2; const cy = vy + dh / 2; const r = dh * 0.3;
           ctx.fillStyle = '#1a1712'; ctx.fillRect(vx, vy, dw, dh);
@@ -639,8 +639,8 @@ export function buildScene() {
   const labCamera = (view, narrow = false) => {
     if (!labStall) return;
     labStall.updateMatrixWorld(true);
-    labPrints.forEach((p) => { p.group.visible = view !== 'print'; });
-    labStall.userData.foreground.forEach((node) => { node.visible = view !== 'print'; });
+    // nothing is hidden for the zoom to the screen: hiding the bench lights made every material recompile, a freeze of seconds on the first roll
+    labPrints.forEach((p) => { p.group.visible = true; }); labStall.userData.foreground.forEach((node) => { node.visible = true; });
     if (view === 'bench') {
       labStall.localToWorld(narrow ? cam.eye.set(-0.7, 2.0, 3.7) : cam.eye.set(-0.05, 1.9, 3.4));
       labStall.localToWorld(narrow ? cam.look.set(-0.7, 0.2, 0.25) : cam.look.set(-0.05, 1.55, 0.1));
@@ -677,18 +677,19 @@ export function buildScene() {
       if (labView.img && labStall && labView.a < 1) { labView.a = Math.min(1, labView.a + dt / 0.7); labStall.userData.board.redraw(t); }   // counted in frames, so a paused tab never leaves it half developed
       // a film on the lightbox: repaint at the film's own rate while it runs
       if (labView.img && labView.img.tagName === 'VIDEO' && labStall && !labView.hold && !labView.img.paused && t >= labView.due) { labView.due = t + 1 / 24; labStall.userData.board.redraw(t); }
-      if (labView.lead > 0 && labStall) { labView.lead = Math.max(0, labView.lead - dt); labStall.userData.board.redraw(t); if (labView.lead === 0) { const go = labView.onLead; labView.onLead = null; if (go) go(); } }
+      const nowMs = performance.now(); const real = Math.min(0.4, (nowMs - (labView.clockMs || nowMs)) / 1000); labView.clockMs = nowMs;
+      if (labView.lead > 0 && labStall) { labView.lead = Math.max(0, labView.lead - real); if (labView.img) labStall.userData.board.redraw(t); if (labView.lead === 0) { const go = labView.onLead; labView.onLead = null; if (go) go(); } }
       if (captureJob) {
-        const job = captureJob; job.elapsed += dt;
-        const u = job.elapsed; const stage = u < 1.8 ? 0 : u < 2.25 ? 1 : 2;
+        const job = captureJob; job.elapsed += real;
+        const u = job.elapsed; const stage = u < 0.3 ? 0 : u < 0.55 ? 1 : 2;
         if (stage !== job.stage) {
           job.stage = stage;
-          job.onStep?.(stage, ['Finding focus. Hold the frame…', 'Shutter released. Shot captured.', 'Opening your contact sheet…'][stage]);
+          job.onStep?.(stage, ['Finding focus. Hold the frame…', 'Shutter released. Shot captured.', 'Rolling the film…'][stage]);
         }
-        const focus = u < 1.8 ? Math.sin(u / 1.8 * Math.PI) * 0.06 : 0;
+        const focus = u < 0.3 ? Math.sin(u / 0.3 * Math.PI) * 0.06 : 0;
         studioLens.position.z = 1.4 + focus; studioGlass.position.z = 1.525 + focus;
-        shutterLight.intensity = u >= 1.8 && u < 2.05 ? 3 * Math.sin((u - 1.8) / 0.25 * Math.PI) : 0;
-        if (u >= 3.3) { clearCapture(); job.onDone?.(); }
+        shutterLight.intensity = u >= 0.3 && u < 0.55 ? 3 * Math.sin((u - 0.3) / 0.25 * Math.PI) : 0;
+        if (u >= 0.65) { clearCapture(); job.onDone?.(); }
       }
       if (cooking) {
         // an order: the camera comes in over the bench, each ingredient bowl is picked up and tipped into the pan,
@@ -782,11 +783,14 @@ export function buildScene() {
     },
     labFrame(img, { no = '', title = '', total = labView.total, instant = false, tag = '', clock = '', lead = 0, onLead = null } = {}) {
       if (!labStall) return;
-      labView.img = img; labView.no = no; labView.title = title; labView.total = total; labView.a = instant ? 1 : 0; labView.tag = tag; labView.clock = clock; labView.due = 0; labView.lead = lead; labView.onLead = onLead; labView.hold = false;
+      labView.img = img; labView.no = no; labView.title = title; labView.total = total; labView.a = instant ? 1 : 0; labView.tag = tag; labView.clock = clock; labView.due = 0; labView.lead = lead; labView.lead0 = lead; labView.onLead = onLead; labView.hold = false;
       labStall.userData.board.redraw(lastT);
     },
     // the film's caption and clock, as it plays
     labCaption({ title = labView.title, clock = labView.clock } = {}) { labView.title = title; labView.clock = clock; if (labStall && labView.img && (labView.img.paused || labView.img.tagName !== 'VIDEO')) labStall.userData.board.redraw(lastT); },
+    // the beat while the camera zooms to the screen, before the film takes over the view. The film is never painted on the
+    // lightbox itself: the first such paint stalls the page for seconds
+    labLead(seconds, onLead = null) { labView.lead = seconds; labView.lead0 = seconds; labView.onLead = onLead; },
     // the film has left the lightbox for the full view: stop repainting the lightbox under it
     labHold(on) { labView.hold = on; },
     labTotal(n) { labView.total = n; if (labStall && !labView.img) labStall.userData.board.redraw(0); },
